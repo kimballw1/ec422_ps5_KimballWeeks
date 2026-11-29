@@ -151,10 +151,10 @@ elec <- vic_elec |>
 
 #3.1b
 
-ggplot(elec, aes(Peak, Temp)) +
-  geom_line() +
+ggplot(elec, aes(Temp, Peak)) +
+  geom_point(alpha = 0.4) +
   labs(title = "Peak Electricity Demand against Daily Maximum Temperature",
-       x = "Peak Demand (GW)", y = "Daily Maximum Temperature (C)") +
+       x = "Daily Maximum Temperature (C)", y = "Peak Demand (GW)") +
   theme_minimal()
 
 #3.2 - Tune Boosting on a Validation Sample
@@ -178,7 +178,7 @@ xgb_grid <- arrange(xgb_grid, val_rmse)
 xgb_grid
 best <- xgb_grid[1, ]
 
-#3.3
+#3.3 - The Horse Race
 test_dates <- elec$Date[year(elec$Date) == 2014]
 refit_dates <- test_dates[seq(1, length(test_dates), by = 28)]
 
@@ -215,7 +215,7 @@ elec_accuracy(elec_fc)
 max(elec$Peak[year(elec$Date) <= 2013])
 elec_fc |> filter(Actual > max(elec$Peak[year(elec$Date) <= 2013]))
 
-#3.4
+#3.4 - Feature Engineering: Yesterday's Temperature
 features2 <- c(features, "TempLag1")       # add yesterday's temperature
 
 elec_fc2 <- NULL
@@ -247,7 +247,7 @@ rec_raw <- map(ids, \(id) fredr(series_id = id) |>
 write_csv(rec_raw, "data/recession_data.csv")
 
 
-#4.2
+#4.2 - The Horse Race at Horizon h
 rec_race <- function(h) {
   d <- rec_raw |>
     mutate(term = GS10 - TB3MS,                    # term spread
@@ -287,7 +287,7 @@ rec_fc_12 <- rec_race(12)
 saveRDS(rec_fc_3, "results/rec_fc_3.rds")
 saveRDS(rec_fc_12, "results/rec_fc_12.rds")
 
-#4.3
+#4.3 - Brier Scores and AUC
 
 score <- function(fc) {
   fc |>
@@ -299,6 +299,7 @@ score <- function(fc) {
 score(rec_fc_3)
 score(rec_fc_12)
 
+#4.4 - A Closer Look at the Short Horizon
 #4.4a
 rec_fc_3 |>
   ggplot(aes(target)) +
